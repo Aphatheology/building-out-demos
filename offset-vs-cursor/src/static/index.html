@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offset Pagination Performance Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --success: #22c55e;
+        --danger: #ef4444;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 800px;
+      }
+
+      header {
+        margin-bottom: 3rem;
+        text-align: center;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: var(--text);
+      }
+
+      .subtitle {
+        color: var(--text-muted);
+        font-size: 1.1rem;
+      }
+
+      .card {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow:
+          0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+
+      .controls {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mode-switch {
+          display: flex;
+          background: var(--bg);
+          padding: 4px;
+          border-radius: 8px;
+          border: 1px solid var(--border);
+          margin-bottom: 1rem;
+      }
+
+      .mode-btn {
+          padding: 8px 16px;
+          border-radius: 6px;
+          border: none;
+          background: transparent;
+          color: var(--text-muted);
+          cursor: pointer;
+          font-weight: 500;
+          transition: all 0.2s;
+      }
+
+      .mode-btn.active {
+          background: var(--surface);
+          color: var(--text);
+          box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+          border: 1px solid var(--border);
+      }
+
+      .mode-btn:hover:not(.active) {
+          color: var(--text);
+      }
+
+      .btn {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.5rem;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s;
+        font-size: 1rem;
+      }
+
+      .btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        transform: translateY(-1px);
+      }
+
+      .btn.active {
+        background-color: var(--primary);
+        border-color: var(--primary);
+        color: white;
+      }
+
+      .input-group {
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      input {
+        background-color: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        width: 120px;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+      }
+
+      .metric-card {
+        background-color: var(--bg);
+        padding: 1.5rem;
+        border-radius: 0.75rem;
+        text-align: center;
+        border: 1px solid var(--border);
+      }
+
+      .metric-label {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .metric-value.highlight {
+        color: var(--primary);
+      }
+
+      .chart-container {
+        margin-top: 2rem;
+        height: 300px;
+        width: 100%;
+        position: relative;
+      }
+
+      .explanation {
+        margin-top: 3rem;
+        border-top: 1px solid var(--border);
+        padding-top: 3rem;
+      }
+
+      .explanation h2 {
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .comparison-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+      }
+
+      @media (max-width: 768px) {
+        .comparison-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .concept {
+        background-color: rgba(255, 255, 255, 0.03);
+        padding: 1.5rem;
+        border-radius: 0.75rem;
+      }
+
+      .concept h3 {
+        margin-bottom: 1rem;
+        color: var(--primary);
+      }
+
+      .concept p {
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+      }
+
+      code {
+        background-color: rgba(0, 0, 0, 0.3);
+        padding: 0.2rem 0.4rem;
+        border-radius: 0.25rem;
+        font-family: monospace;
+        font-size: 0.9em;
+      }
+
+      .bar-chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 100%;
+        padding-top: 20px;
+      }
+
+      .bar-column {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        height: 100%;
+        gap: 8px;
+      }
+
+      .bar {
+        width: 100%;
+        background-color: var(--primary);
+        border-radius: 4px 4px 0 0;
+        transition: height 0.3s ease;
+        min-height: 2px;
+        opacity: 0.7;
+      }
+
+      .bar.current {
+        opacity: 1;
+        background-color: var(--success);
+      }
+
+      .bar-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        transform: rotate(-45deg);
+        white-space: nowrap;
+        margin-bottom: 5px;
+      }
+
+      .loading {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Pagination Performance</h1>
+        <p class="subtitle">Visualizing the cost of Offset execution time</p>
+      </header>
+
+      <div class="card">
+          <div style="display: flex; justify-content: center; margin-bottom: 2rem;">
+              <div class="mode-switch">
+                  <button class="mode-btn active" data-mode="offset">Offset Mode</button>
+                  <button class="mode-btn" data-mode="cursor">Cursor Mode</button>
+              </div>
+          </div>
+
+          <div class="controls" id="controls">
+              <button class="btn active" data-page="1">Page 1</button>
+              <button class="btn" data-page="2">Page 2</button>
+              <button class="btn" data-page="3">Page 3</button>
+              <button class="btn" data-page="4">Page 4</button>
+              <button class="btn" data-page="5">Page 5</button>
+              
+              <div class="input-group">
+                  <input type="number" id="customPage" placeholder="Page #" min="1">
+                  <button class="btn" id="goBtn">Go</button>
+              </div>
+          </div>
+
+          <div class="metrics">
+              <div class="metric-card">
+                  <div class="metric-label">Current Page</div>
+                  <div class="metric-value" id="currentPageDisplay">1</div>
+              </div>
+              <div class="metric-card">
+                  <div class="metric-label">Strategy</div>
+                  <div class="metric-value" id="strategyDisplay" style="font-size: 1.2rem; color: var(--text-muted);">OFFSET</div>
+              </div>
+              <div class="metric-card">
+                  <div class="metric-label">Fetch Time</div>
+                  <div class="metric-value highlight"><span id="queryTimeDisplay">0</span></div>
+              </div>
+              <div class="metric-card" id="lookupTimeCard" style="display: none; opacity: 0.7;">
+                  <div class="metric-label">Lookup Time</div>
+                  <div class="metric-value"><span id="lookupTimeDisplay">0</span></div>
+              </div>
+          </div>
+
+          <div class="chart-container" id="chartContainer">
+              <!-- Bars will be injected here via JS -->
+               <div class="bar-chart" id="barChart"></div>
+          </div>
+      </div>
+
+      <div class="explanation">
+        <h2>Why does this happen?</h2>
+        <div class="comparison-grid">
+          <div class="concept">
+            <h3>Offset Pagination</h3>
+            <p>Current Implementation (The Problem)</p>
+            <p>When you ask for <code>LIMIT 50 OFFSET 10000</code>, the database must:</p>
+            <ol style="margin-left: 1.5rem; color: var(--text-muted); margin-bottom: 1rem">
+              <li>Fetch all 10,050 rows from disk/index</li>
+              <li>Sort them in order</li>
+              <li><strong>Discard</strong> the first 10,000 rows</li>
+              <li>Return the valid 50 rows</li>
+            </ol>
+            <p>
+              As the page number increases, the amount of "wasted work" grows linearly. Page 10,000 is 10,000x slower
+              than Page 1.
+            </p>
+          </div>
+
+          <div class="concept">
+            <h3>Cursor Pagination</h3>
+            <p>The Solution (Keyset Pagination)</p>
+            <p>Instead of skipping rows, we "seek" to the last seen item.</p>
+            <p><code>WHERE id > last_seen_id LIMIT 50</code></p>
+            <p>
+              The database uses the index to jump directly to the correct starting point. Valid for sequential access.
+            </p>
+            <p>Performance remains constant (O(1)) regardless of how deep you go into the results.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/pagination.js"></script>
+  </body>
+</html>
